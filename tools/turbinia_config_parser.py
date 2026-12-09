@@ -16,7 +16,8 @@
 
 from __future__ import print_function
 
-import imp
+import importlib.machinery
+import importlib.util
 import itertools
 import os
 import sys
@@ -46,7 +47,11 @@ def main():
         break
     if config_file is None:
       sys.exit(101)
-    config = imp.load_source('config', config_file)
+    config_loader = importlib.machinery.SourceFileLoader('config', config_file)
+    config_spec = importlib.util.spec_from_loader(
+        config_loader.name, config_loader)
+    config = importlib.util.module_from_spec(config_spec)
+    config_loader.exec_module(config)
 
     try:
       print(getattr(config, key.upper()))
