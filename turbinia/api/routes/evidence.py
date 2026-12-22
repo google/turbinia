@@ -44,6 +44,25 @@ EVIDENCE_SUMMARY_ATTRIBUTES = (
 EVIDENCE_QUERY_ATTRIBUTES = EVIDENCE_SUMMARY_ATTRIBUTES + ('tasks',)
 
 
+def split_file_extension(file_name: str) -> tuple:
+  """Splits a file name into its stem and extension.
+
+  Compound tar extensions such as '.tar.gz' are kept together so that the
+  uploaded file keeps an extension that is accepted by the archive validation
+  (e.g. 'test.tar.gz' becomes ('test', '.tar.gz') and not ('test.tar', '.gz')).
+
+  Args:
+    file_name (str): Name of the file.
+
+  Returns:
+    tuple: (stem, extension) where extension includes the leading dot.
+  """
+  match = re.search(r'\.tar\.[A-Za-z0-9]+$', file_name, re.IGNORECASE)
+  if match and match.start() > 0:
+    return file_name[:match.start()], file_name[match.start():]
+  return os.path.splitext(file_name)
+
+
 async def get_file_path(file_name: str, ticket_id: str) -> str:
   """Gets the path where the file will be saved.
 
@@ -70,7 +89,7 @@ async def get_file_path(file_name: str, ticket_id: str) -> str:
       raise TurbiniaException(
           f'Invalid ticket_id: {ticket_id}. '
           'Only alphanumeric characters, hyphens, and underscores are allowed.')
-    file_name_without_ext, file_extension = os.path.splitext(file_name)
+    file_name_without_ext, file_extension = split_file_extension(file_name)
     current_time = datetime.now().strftime(turbinia_config.DATETIME_FORMAT)
     new_name = f'{file_name_without_ext}_{current_time}{file_extension}'
     os.makedirs(
