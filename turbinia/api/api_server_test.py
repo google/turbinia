@@ -26,6 +26,7 @@ import mock
 from fastapi.testclient import TestClient
 
 from turbinia.api.api_server import app
+from turbinia.api.routes.evidence import split_file_extension
 from turbinia.api.routes.router import api_router
 from turbinia.api.routes.ui import ui_router
 
@@ -677,3 +678,25 @@ class testTurbiniaAPIServer(unittest.TestCase):
     hostname = 'invalid_hostname'
     response = self.client.get(f'/api/logs/{hostname}?num_lines=10')
     self.assertEqual(response.status_code, 404)
+
+
+class testSplitFileExtension(unittest.TestCase):
+  """Test the extension handling of uploaded evidence file names."""
+
+  def testSingleExtension(self):
+    """Tests that a single extension is split as before."""
+    self.assertEqual(split_file_extension('test.E01'), ('test', '.E01'))
+    self.assertEqual(split_file_extension('test.zip'), ('test', '.zip'))
+    self.assertEqual(split_file_extension('test'), ('test', ''))
+
+  def testCompoundTarExtension(self):
+    """Tests that .tar.<compression> extensions are kept together."""
+    self.assertEqual(split_file_extension('test.tar.gz'), ('test', '.tar.gz'))
+    self.assertEqual(split_file_extension('TEST.TAR.GZ'), ('TEST', '.TAR.GZ'))
+    self.assertEqual(
+        split_file_extension('my.case.tar.bz2'), ('my.case', '.tar.bz2'))
+
+  def testTarAsName(self):
+    """Tests that a name that only looks like an extension is not split."""
+    self.assertEqual(split_file_extension('.tar.gz'), ('.tar', '.gz'))
+    self.assertEqual(split_file_extension('data.tar'), ('data', '.tar'))
